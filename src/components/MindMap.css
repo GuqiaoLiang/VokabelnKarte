@@ -95,3 +95,42 @@
     r: calc(var(--base-radius) * 1.05);
   }
 }
+
+/* Natural link animations */
+.link {
+  transition: all 0.3s ease;
+  stroke-dasharray: 5, 5;
+  animation: linkFlow 3s linear infinite;
+}
+
+.link:hover {
+  stroke-width: 3;
+  opacity: 0.8;
+  animation-duration: 1s;
+}
+
+@keyframes linkFlow {
+  0% {
+    stroke-dashoffset: 10;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Different link styles based on hierarchy */
+.link[stroke="var(--british-green)"] {
+  stroke-dasharray: none;
+  animation: none;
+  filter: drop-shadow(0 0 2px rgba(0, 66, 37, 0.3));
+}
+
+.link[stroke="var(--cinnamon-orange)"] {
+  stroke-dasharray: 8, 4;
+  filter: drop-shadow(0 0 1px rgba(210, 105, 30, 0.2));
+}
+
+.link[stroke="#4CAF50"] {
+  stroke-dasharray: 3, 7;
+  filter: drop-shadow(0 0 1px rgba(76, 175, 80, 0.1));
+}

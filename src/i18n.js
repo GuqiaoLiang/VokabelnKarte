@@ -165,7 +165,21 @@ export const setLanguage = (lang) => {
 }
 
 export const getTranslation = (key) => {
-  return translations[currentLanguage]?.[key] || translations['en'][key] || key
+  // Try current language first
+  const translation = translations[currentLanguage]?.[key]
+  if (translation) return translation
+
+  // Try English as fallback
+  const englishTranslation = translations['en'][key]
+  if (englishTranslation) return englishTranslation
+
+  // For category keys, return the category name itself as fallback
+  if (key.startsWith('category.')) {
+    return key.replace('category.', '')
+  }
+
+  // Return the key itself as last resort
+  return key
 }
 
 export const getAvailableLanguages = () => {

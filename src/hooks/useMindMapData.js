@@ -13,17 +13,15 @@ export const useMindMapData = (words, selectedCategory = 'all') => {
     const height = 600 // Default height, will be overridden by actual container
     const margin = { top: 50, right: 50, bottom: 50, left: 50 }
 
-    // Group words by category
+    // Group words by category with strict deduplication
     const categories = [...new Set(words.map(word => word.category))]
 
     // Determine root node name based on selected category
     let rootName = "Vocabulary"
     if (selectedCategory !== 'all' && categories.includes(selectedCategory)) {
-      const translatedName = t(`category.${selectedCategory}`)
-      rootName = translatedName !== `category.${selectedCategory}` ? translatedName : selectedCategory
+      rootName = t(`category.${selectedCategory}`)
     } else if (categories.length === 1) {
-      const translatedName = t(`category.${categories[0]}`)
-      rootName = translatedName !== `category.${categories[0]}` ? translatedName : categories[0]
+      rootName = t(`category.${categories[0]}`)
     }
 
     // Create nodes for categories and words
@@ -38,26 +36,57 @@ export const useMindMapData = (words, selectedCategory = 'all') => {
       }
     ]
 
+    // Create category nodes with strict deduplication
+    const categorySet = new Set()
     categories.forEach((category, index) => {
+      // 确保分类唯一
+      if (categorySet.has(category)) {
+        console.warn(`Duplicate category detected and skipped: ${category}`)
+        return
+      }
+      categorySet.add(category)
+
       const angle = (index / categories.length) * 2 * Math.PI
       const radius = 150
       const x = width / 2 + radius * Math.cos(angle)
       const y = height / 2 + radius * Math.sin(angle)
 
-      const translatedName = t(`category.${category}`)
-      const displayName = translatedName !== `category.${category}` ? translatedName : category
-
       initialNodes.push({
         id: category,
         type: "category",
-        name: displayName,
+        name: t(`category.${category}`),
         x,
         y
       })
     })
 
-    // Add word nodes with hierarchical relationships
-    words.forEach((word, index) => {
+    // Final safety check - remove any duplicate category nodes by ID
+    const seenIds = new Set()
+    const uniqueNodes = initialNodes.filter(node => {
+      if (seenIds.has(node.id)) {
+        console.warn(`Removing duplicate node with ID: ${node.id}`)
+        return false
+      }
+      seenIds.add(node.id)
+      return true
+    })
+
+    if (uniqueNodes.length !== initialNodes.length) {
+      console.log(`Removed ${initialNodes.length - uniqueNodes.length} duplicate nodes`)
+    }
+
+    // Add word nodes with hierarchical relationships and deduplication
+    const wordSet = new Set() // 哈希表用于去重
+
+    words.forEach((word) => {
+      // 检查单词是否已经存在
+      const wordKey = `${word.word}-${word.category}`
+      if (wordSet.has(wordKey)) {
+        console.warn(`Duplicate word detected and skipped: ${word.word} in category ${word.category}`)
+        return // 跳过重复单词
+      }
+      wordSet.add(wordKey)
+
       let x, y
 
       if (word.parent_id) {
@@ -110,7 +139,6 @@ export const useMindMapData = (words, selectedCategory = 'all') => {
     // Create links
     const initialLinks = []
 
-    // Connect root to categories
     categories.forEach(category => {
       initialLinks.push({
         source: "root",
@@ -118,36 +146,23 @@ export const useMindMapData = (words, selectedCategory = 'all') => {
       })
     })
 
-    // Connect categories to words
     words.forEach(word => {
       initialLinks.push({
         source: word.category,
         target: word.id.toString()
       })
+      if (word.parent_id) {
+        initialLinks.push({
+          source: word.parent_id.toString(),
+          target: word.id.toString()
+        })
+      }
     })
 
+    // ✅ 使用完整节点数组
     setNodes(initialNodes)
     setLinks(initialLinks)
-  }, [words, t])
-
-  const updateNodePosition = (nodeId, dx, dy, scale) => {
-    setNodes(prevNodes =>
-      prevNodes.map(node => {
-        if (node.id === nodeId) {
-          return {
-            ...node,
-            x: node.x + dx / scale,
-            y: node.y + dy / scale
-          }
-        }
-        return node
-      })
-    )
   }
 
-  return {
-    nodes,
-    links,
-    updateNodePosition
-  }
+  )
 }

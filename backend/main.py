@@ -184,8 +184,12 @@ async def create_word(word: WordCreate):
         word_id = cursor.lastrowid
 
     conn.commit()
+    conn.close()
 
-    # Get the created/updated word
+    # Reconnect with row_factory to get the created word
+    conn = sqlite3.connect(DATABASE_URL)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
     cursor.execute("SELECT * FROM words WHERE id = ?", (word_id,))
     created_word = cursor.fetchone()
     conn.close()

@@ -11,8 +11,8 @@ function MindMap({ words, onWordClick, selectedCategory = 'all' }) {
   const { nodes, links, updateNodePosition } = useMindMapData(words, selectedCategory)
   const { zoomTransform } = useZoom(svgRef)
 
-  const handleNodeDrag = (node, dx, dy, scale) => {
-    updateNodePosition(node.id, dx, dy, scale)
+  const handleNodeDrag = (nodeId, newX, newY) => {
+    updateNodePosition(nodeId, newX, newY)
   }
 
   // Debug logging

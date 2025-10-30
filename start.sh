@@ -5,7 +5,8 @@ echo "Starting VokabelnKarte..."
 # Start backend server
 echo "Starting FastAPI backend..."
 cd backend
-python main.py &
+source ../.venv/bin/activate
+python3 main.py &
 BACKEND_PID=$!
 
 # Wait a moment for backend to start
